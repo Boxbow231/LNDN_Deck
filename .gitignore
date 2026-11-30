@@ -17,5 +17,6 @@ pb_data_local/
 *.sqlite*
 .venv/
 __pycache__/
+.idea
 
 utiliser.txt*
