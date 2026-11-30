@@ -64,49 +64,87 @@ async function chargerBugs() {
                 div.style.borderLeft = '4px solid #2e8b57';
             }
 
+            // En-tête : titre + auteur
+            const headerDiv = document.createElement('div');
+            headerDiv.style.cssText = 'display: flex; justify-content: space-between; align-items: baseline;';
+
+            const titreEl = document.createElement('strong');
+            titreEl.style.cssText = "font-family: 'Cinzel', serif; font-size: 1.1rem;" + (bug.resolu ? ' text-decoration: line-through; opacity: 0.6;' : '');
+            titreEl.textContent = bug.titre || '';
+
+            const auteurEl = document.createElement('small');
+            auteurEl.style.color = '#666';
+            auteurEl.textContent = 'Par ' + (bug.auteur || 'Aventurier Anonyme');
+
+            headerDiv.appendChild(titreEl);
+            headerDiv.appendChild(auteurEl);
+            div.appendChild(headerDiv);
+
+            // Description
+            const descEl = document.createElement('p');
+            descEl.style.cssText = "font-size: 0.85rem; margin-top: 0.5rem; margin-bottom: 0; white-space: pre-wrap; font-family: 'Special Elite', monospace;";
+            descEl.textContent = bug.description || '';
+            div.appendChild(descEl);
+
             // Affichage de la réponse
-            let htmlReponse = '';
             if (bug.reponse) {
-                htmlReponse = `
-                    <div style="margin-top: 1rem; padding: 0.6rem; background: rgba(0, 0, 0, 0.05); border-left: 3px solid #b8860b; border-radius: 0 3px 3px 0;">
-                        <strong style="font-size: 0.8rem; color: #b8860b; font-family: 'Cinzel', serif;">Réponse du Développeur :</strong>
-                        <p style="font-size: 0.85rem; margin: 0.3rem 0 0 0; white-space: pre-wrap;">${bug.reponse}</p>
-                    </div>
-                `;
+                const reponseDiv = document.createElement('div');
+                reponseDiv.style.cssText = 'margin-top: 1rem; padding: 0.6rem; background: rgba(0, 0, 0, 0.05); border-left: 3px solid #b8860b; border-radius: 0 3px 3px 0;';
+
+                const reponseLabel = document.createElement('strong');
+                reponseLabel.style.cssText = "font-size: 0.8rem; color: #b8860b; font-family: 'Cinzel', serif;";
+                reponseLabel.textContent = 'Réponse du Développeur :';
+
+                const reponseTexte = document.createElement('p');
+                reponseTexte.style.cssText = 'font-size: 0.85rem; margin: 0.3rem 0 0 0; white-space: pre-wrap;';
+                reponseTexte.textContent = bug.reponse;
+
+                reponseDiv.appendChild(reponseLabel);
+                reponseDiv.appendChild(reponseTexte);
+                div.appendChild(reponseDiv);
             }
 
-            // --- ON N'AFFICHE LES BOUTONS QUE POUR BOXBOW ---
-            let htmlBoutonsAdmin = '';
+            // Pied de carte : boutons admin (Boxbow) + date
+            const footerDiv = document.createElement('div');
+            footerDiv.style.cssText = 'display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; border-top: 1px dashed var(--encre-noire); padding-top: 0.6rem;';
+
             if (estAdmin) {
-                const texteBoutonResolu = bug.resolu ? "❌ Rouvrir le ticket" : "✔ Marquer comme terminé";
-                const couleurBoutonResolu = bug.resolu ? "btn-danger" : "";
-                const styleBoutonResolu = !bug.resolu ? "background-color: #2e8b57; border-color: #2e8b57;" : "";
+                const boutonsDiv = document.createElement('div');
+                boutonsDiv.style.cssText = 'display: flex; gap: 0.5rem; flex-wrap: wrap;';
 
-                htmlBoutonsAdmin = `
-                    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-                        <button class="btn-action" onclick="repondreBug('${bug.id}')" style="padding: 0.2rem 0.6rem; font-size: 0.75rem; width: auto;">💬 Répondre</button>
-                        <button class="btn-action ${couleurBoutonResolu}" onclick="toggleBugResolu('${bug.id}', ${bug.resolu})" style="padding: 0.2rem 0.6rem; font-size: 0.75rem; width: auto; ${styleBoutonResolu}">${texteBoutonResolu}</button>
-                        <button class="btn-action btn-danger" onclick="supprimerBug('${bug.id}')" style="padding: 0.2rem 0.6rem; font-size: 0.75rem; width: auto;">🗑️ Supprimer</button>
-                    </div>
-                `;
+                const btnRepondre = document.createElement('button');
+                btnRepondre.type = 'button';
+                btnRepondre.className = 'btn-action';
+                btnRepondre.style.cssText = 'padding: 0.2rem 0.6rem; font-size: 0.75rem; width: auto;';
+                btnRepondre.textContent = '💬 Répondre';
+                btnRepondre.addEventListener('click', () => window.repondreBug(bug.id));
+
+                const btnResolu = document.createElement('button');
+                btnResolu.type = 'button';
+                btnResolu.className = 'btn-action' + (bug.resolu ? ' btn-danger' : '');
+                btnResolu.style.cssText = 'padding: 0.2rem 0.6rem; font-size: 0.75rem; width: auto;' + (!bug.resolu ? ' background-color: #2e8b57; border-color: #2e8b57;' : '');
+                btnResolu.textContent = bug.resolu ? '❌ Rouvrir le ticket' : '✔ Marquer comme terminé';
+                btnResolu.addEventListener('click', () => window.toggleBugResolu(bug.id, Boolean(bug.resolu)));
+
+                const btnSupprimer = document.createElement('button');
+                btnSupprimer.type = 'button';
+                btnSupprimer.className = 'btn-action btn-danger';
+                btnSupprimer.style.cssText = 'padding: 0.2rem 0.6rem; font-size: 0.75rem; width: auto;';
+                btnSupprimer.textContent = '🗑️ Supprimer';
+                btnSupprimer.addEventListener('click', () => window.supprimerBug(bug.id));
+
+                boutonsDiv.appendChild(btnRepondre);
+                boutonsDiv.appendChild(btnResolu);
+                boutonsDiv.appendChild(btnSupprimer);
+                footerDiv.appendChild(boutonsDiv);
             }
 
-            div.innerHTML = `
-                <div style="display: flex; justify-content: space-between; align-items: baseline;">
-                    <strong style="font-family: 'Cinzel', serif; font-size: 1.1rem; ${bug.resolu ? 'text-decoration: line-through; opacity: 0.6;' : ''}">${bug.titre}</strong>
-                    <small style="color: #666;">Par ${bug.auteur}</small>
-                </div>
-                <p style="font-size: 0.85rem; margin-top: 0.5rem; margin-bottom: 0; white-space: pre-wrap; font-family: 'Special Elite', monospace;">${bug.description}</p>
-                
-                ${htmlReponse}
+            const dateDiv = document.createElement('div');
+            dateDiv.style.cssText = 'font-size: 0.7rem; color: #888; text-align: right; margin-left: auto;';
+            dateDiv.textContent = 'Signalé le ' + new Date(bug.created).toLocaleDateString('fr-FR');
+            footerDiv.appendChild(dateDiv);
 
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; border-top: 1px dashed var(--encre-noire); padding-top: 0.6rem;">
-                    ${htmlBoutonsAdmin}
-                    <div style="font-size: 0.7rem; color: #888; text-align: right; margin-left: auto;">
-                        Signalé le ${new Date(bug.created).toLocaleDateString('fr-FR')}
-                    </div>
-                </div>
-            `;
+            div.appendChild(footerDiv);
             listeBugsEl.appendChild(div);
         });
 

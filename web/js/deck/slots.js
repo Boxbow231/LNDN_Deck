@@ -40,7 +40,6 @@ window.afficherJoueurs = function() {
             div.onclick = () => selectionnerJoueur(joueurSlot.id);
 
             const nom = joueurSlot.nom_provisoire || ('Héros ' + i);
-            const nomSafe = nom.replace(/'/g, "\\'"); 
             const btnColor = estActif ? '#f4ecd8' : 'var(--encre-noire)';
             
             const joueurUtilisateurId = normaliserIdUtilisateur(joueurSlot.utilisateur);
@@ -65,40 +64,153 @@ window.afficherJoueurs = function() {
                 if (estMonSlot) afficherBoutonRenommer = true; 
             }
 
-            let menuHtml = '';
-            if (afficherBoutonRenommer || afficherBoutonRetirer || afficherBoutonInviter || afficherBoutonAnnuler) {
-                menuHtml += `<div class="action-menu-container" style="margin-left: auto;">
-                    <button type="button" class="btn-dots" style="color: ${btnColor}; padding: 0.2rem 0.5rem;" onclick="toggleMenuJoueur(event, '${joueurSlot.id}')">⋮</button>
-                    <div id="menu-joueur-${joueurSlot.id}" class="dropdown-menu">`;
-                
-                if (afficherBoutonRenommer) menuHtml += `<button type="button" class="dropdown-item" onclick="renommerJoueur(event, '${joueurSlot.id}', '${nomSafe}')">✏️ Renommer</button>`;
-                
-                if (afficherBoutonInviter) menuHtml += `<button type="button" class="dropdown-item" onclick="event.stopPropagation(); ouvrirModalInvitation(${i});">✉️ Remplacer par un ami</button>`;
-                if (afficherBoutonAnnuler) menuHtml += `<button type="button" class="dropdown-item danger" onclick="event.stopPropagation(); annulerInvitationSlot('${invitationEnAttente.id}');">❌ Annuler l'invitation en cours</button>`;
-                
-                if (afficherBoutonRetirer) menuHtml += `<button type="button" class="dropdown-item danger" onclick="supprimerJoueur(event, '${joueurSlot.id}', '${nomSafe}')">🗑️ Retirer</button>`;
-                menuHtml += '</div></div>';
+            // Bloc d'infos du slot
+            const infoWrapper = document.createElement('div');
+
+            const slotLabel = document.createElement('div');
+            slotLabel.style.cssText = 'font-size: 0.65rem; color: ' + (estActif ? '#dcd0b8' : '#888') + ';';
+            slotLabel.textContent = 'Emplacement ' + i;
+            if (invitationEnAttente) {
+                slotLabel.appendChild(document.createTextNode(' '));
+                const invBadge = document.createElement('span');
+                invBadge.style.cssText = 'color: #b8860b; font-size: 0.65rem; margin-left: 0.3rem;';
+                invBadge.textContent = '(Invitation envoyée)';
+                slotLabel.appendChild(invBadge);
             }
 
-            let indicateurInv = invitationEnAttente ? `<span style="color: #b8860b; font-size: 0.65rem; margin-left: 0.3rem;">(Invitation envoyée)</span>` : '';
+            const nomDiv = document.createElement('div');
+            nomDiv.textContent = nom;
 
-            div.innerHTML = `<div><div style="font-size: 0.65rem; color: ${estActif ? '#dcd0b8' : '#888'};">Emplacement ${i} ${indicateurInv}</div><div>${nom}</div><small style="font-size: 0.75rem;">${estActif ? '▶ Deck actif' : 'Cliquer pour voir'}</small></div>${menuHtml}`;
+            const statusSmall = document.createElement('small');
+            statusSmall.style.fontSize = '0.75rem';
+            statusSmall.textContent = estActif ? '▶ Deck actif' : 'Cliquer pour voir';
+
+            infoWrapper.appendChild(slotLabel);
+            infoWrapper.appendChild(nomDiv);
+            infoWrapper.appendChild(statusSmall);
+            div.appendChild(infoWrapper);
+
+            if (afficherBoutonRenommer || afficherBoutonRetirer || afficherBoutonInviter || afficherBoutonAnnuler) {
+                const menuContainer = document.createElement('div');
+                menuContainer.className = 'action-menu-container';
+                menuContainer.style.marginLeft = 'auto';
+
+                const btnDots = document.createElement('button');
+                btnDots.type = 'button';
+                btnDots.className = 'btn-dots';
+                btnDots.style.cssText = 'color: ' + btnColor + '; padding: 0.2rem 0.5rem;';
+                btnDots.textContent = '⋮';
+                btnDots.addEventListener('click', (e) => window.toggleMenuJoueur(e, joueurSlot.id));
+
+                const dropdown = document.createElement('div');
+                dropdown.id = 'menu-joueur-' + joueurSlot.id;
+                dropdown.className = 'dropdown-menu';
+
+                if (afficherBoutonRenommer) {
+                    const btnRenommer = document.createElement('button');
+                    btnRenommer.type = 'button';
+                    btnRenommer.className = 'dropdown-item';
+                    btnRenommer.textContent = '✏️ Renommer';
+                    btnRenommer.addEventListener('click', (e) => window.renommerJoueur(e, joueurSlot.id, nom));
+                    dropdown.appendChild(btnRenommer);
+                }
+
+                if (afficherBoutonInviter) {
+                    const btnInviter = document.createElement('button');
+                    btnInviter.type = 'button';
+                    btnInviter.className = 'dropdown-item';
+                    btnInviter.textContent = '✉️ Remplacer par un ami';
+                    btnInviter.addEventListener('click', (e) => { e.stopPropagation(); window.ouvrirModalInvitation(i); });
+                    dropdown.appendChild(btnInviter);
+                }
+
+                if (afficherBoutonAnnuler) {
+                    const btnAnnuler = document.createElement('button');
+                    btnAnnuler.type = 'button';
+                    btnAnnuler.className = 'dropdown-item danger';
+                    btnAnnuler.textContent = "❌ Annuler l'invitation en cours";
+                    btnAnnuler.addEventListener('click', (e) => { e.stopPropagation(); window.annulerInvitationSlot(invitationEnAttente.id); });
+                    dropdown.appendChild(btnAnnuler);
+                }
+
+                if (afficherBoutonRetirer) {
+                    const btnRetirer = document.createElement('button');
+                    btnRetirer.type = 'button';
+                    btnRetirer.className = 'dropdown-item danger';
+                    btnRetirer.textContent = '🗑️ Retirer';
+                    btnRetirer.addEventListener('click', (e) => window.supprimerJoueur(e, joueurSlot.id, nom));
+                    dropdown.appendChild(btnRetirer);
+                }
+
+                menuContainer.appendChild(btnDots);
+                menuContainer.appendChild(dropdown);
+                div.appendChild(menuContainer);
+            }
         } else if (invitationEnAttente) {
             const nomInvite = invitationEnAttente.expand?.receveur?.username || invitationEnAttente.expand?.receveur?.name || 'un ami';
             div.className = 'player-item';
             div.style.cssText = 'display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 0.5rem; cursor: default; background-color: rgba(218, 165, 32, 0.15); border: 1px dashed #daa520;';
-            const btnAnnuler = (mesDroits === 'createur' || mesDroits === 'admin') ? `<button class="btn-action btn-danger" onclick="annulerInvitationSlot('${invitationEnAttente.id}')" style="font-size: 0.75rem; padding: 0.4rem; width: 100% !important; margin: 0;">Annuler l'invitation</button>` : '';
-            div.innerHTML = `<div style="font-size: 0.8rem; font-weight: bold; color: #b8860b; text-align: center;">Emplacement ${i} (Réservé)</div><div style="font-size: 0.75rem; text-align: center; color: #666; font-style: italic;">En attente de ${nomInvite}...</div>${btnAnnuler}`;
+
+            const reserveTitle = document.createElement('div');
+            reserveTitle.style.cssText = 'font-size: 0.8rem; font-weight: bold; color: #b8860b; text-align: center;';
+            reserveTitle.textContent = 'Emplacement ' + i + ' (Réservé)';
+
+            const attenteDiv = document.createElement('div');
+            attenteDiv.style.cssText = 'font-size: 0.75rem; text-align: center; color: #666; font-style: italic;';
+            attenteDiv.textContent = 'En attente de ' + nomInvite + '...';
+
+            div.appendChild(reserveTitle);
+            div.appendChild(attenteDiv);
+
+            if (mesDroits === 'createur' || mesDroits === 'admin') {
+                const btnAnnulerInv = document.createElement('button');
+                btnAnnulerInv.type = 'button';
+                btnAnnulerInv.className = 'btn-action btn-danger';
+                btnAnnulerInv.style.cssText = 'font-size: 0.75rem; padding: 0.4rem; width: 100% !important; margin: 0;';
+                btnAnnulerInv.textContent = "Annuler l'invitation";
+                btnAnnulerInv.addEventListener('click', () => window.annulerInvitationSlot(invitationEnAttente.id));
+                div.appendChild(btnAnnulerInv);
+            }
         } else {
             div.className = 'player-item';
             div.style.cssText = 'display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 0.5rem; cursor: default; background-color: rgba(255, 255, 255, 0.2);';
-            let inputHtml = '', boutonsCreationHtml = '';
-            if (mesDroits !== 'spectateur') { 
-                inputHtml = `<input type="text" id="input-slot-${i}" placeholder="Nom du héros ${i}..." style="width: 100%; box-sizing: border-box; padding: 0.4rem; font-size: 0.8rem; text-align: center; border: 1px solid var(--encre-noire); margin: 0;">`;
-                const boutonInviterHtml = (mesDroits === 'createur' || mesDroits === 'admin') ? `<button class="btn-action" onclick="ouvrirModalInvitation(${i})" style="flex: 1 !important; width: 100% !important; font-size: 0.75rem; padding: 0.4rem; margin: 0;">+ Inviter</button>` : '';
-                boutonsCreationHtml = `<div style="display: flex; gap: 0.3rem; width: 100%;"><button class="btn-action" onclick="creerJoueurSlot(${i})" style="flex: 1 !important; width: 100% !important; font-size: 0.75rem; padding: 0.4rem; margin: 0;">+ Créer</button>${boutonInviterHtml}</div>`;
+
+            const libreTitle = document.createElement('div');
+            libreTitle.style.cssText = 'font-size: 0.8rem; font-weight: bold; color: #666; text-align: center;';
+            libreTitle.textContent = 'Emplacement ' + i + ' (Libre)';
+            div.appendChild(libreTitle);
+
+            if (mesDroits !== 'spectateur') {
+                const inputSlot = document.createElement('input');
+                inputSlot.type = 'text';
+                inputSlot.id = 'input-slot-' + i;
+                inputSlot.placeholder = 'Nom du héros ' + i + '...';
+                inputSlot.style.cssText = 'width: 100%; box-sizing: border-box; padding: 0.4rem; font-size: 0.8rem; text-align: center; border: 1px solid var(--encre-noire); margin: 0;';
+                div.appendChild(inputSlot);
+
+                const boutonsRow = document.createElement('div');
+                boutonsRow.style.cssText = 'display: flex; gap: 0.3rem; width: 100%;';
+
+                const btnCreer = document.createElement('button');
+                btnCreer.type = 'button';
+                btnCreer.className = 'btn-action';
+                btnCreer.style.cssText = 'flex: 1 !important; width: 100% !important; font-size: 0.75rem; padding: 0.4rem; margin: 0;';
+                btnCreer.textContent = '+ Créer';
+                btnCreer.addEventListener('click', () => window.creerJoueurSlot(i));
+                boutonsRow.appendChild(btnCreer);
+
+                if (mesDroits === 'createur' || mesDroits === 'admin') {
+                    const btnInviterSlot = document.createElement('button');
+                    btnInviterSlot.type = 'button';
+                    btnInviterSlot.className = 'btn-action';
+                    btnInviterSlot.style.cssText = 'flex: 1 !important; width: 100% !important; font-size: 0.75rem; padding: 0.4rem; margin: 0;';
+                    btnInviterSlot.textContent = '+ Inviter';
+                    btnInviterSlot.addEventListener('click', () => window.ouvrirModalInvitation(i));
+                    boutonsRow.appendChild(btnInviterSlot);
+                }
+
+                div.appendChild(boutonsRow);
             }
-            div.innerHTML = `<div style="font-size: 0.8rem; font-weight: bold; color: #666; text-align: center;">Emplacement ${i} (Libre)</div>${inputHtml}${boutonsCreationHtml}`;
         }
         joueursListeEl.appendChild(div);
     }

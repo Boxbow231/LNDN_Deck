@@ -78,21 +78,65 @@ window.afficherDeck = function() {
         const indexReel = cartesDuDeck.indexOf(carte);
         const item = document.createElement('div');
         item.className = 'card-item';
-        
-        item.innerHTML = `
-            <div class="card-details">
-                <h4><span class="card-badge">${carte.cote}</span> ${carte.nom}</h4>
-                <p><strong>Effet :</strong> ${carte.effet || 'Aucun'}</p>
-                <p style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.4rem;">
-                    <small style="color: #666;">Zone : ${carte.zone || 'Inconnue'} | Type : ${carte.type || '-'}</small>
-                    <strong style="color: #8b0000; font-size: 0.9rem;">Val: ${carte.valeur || 0}</strong>
-                </p>
-            </div>
-            ${isSpectateur ? '' : `
-            <div style="display: flex; gap: 0.4rem;">
-                <button type="button" class="btn-action btn-danger" onclick="bannirDepuisDeck(${indexReel}, '${carte.cote}')" title="Bannir cette carte" style="padding: 0.4rem; background-color: transparent; color: #8b0000; border: 1px solid #8b0000;">✖</button>
-                <button type="button" class="btn-action btn-danger" onclick="retirerDuDeck(${indexReel})">Retirer</button>
-            </div>`}`;
+
+        const detailsDiv = document.createElement('div');
+        detailsDiv.className = 'card-details';
+
+        const h4 = document.createElement('h4');
+        const badge = document.createElement('span');
+        badge.className = 'card-badge';
+        badge.textContent = carte.cote || '';
+        h4.appendChild(badge);
+        h4.appendChild(document.createTextNode(' ' + (carte.nom || '')));
+
+        const effetP = document.createElement('p');
+        const effetLabel = document.createElement('strong');
+        effetLabel.textContent = 'Effet :';
+        effetP.appendChild(effetLabel);
+        effetP.appendChild(document.createTextNode(' ' + (carte.effet || 'Aucun')));
+
+        const metaP = document.createElement('p');
+        metaP.style.cssText = 'display: flex; justify-content: space-between; align-items: center; margin-top: 0.4rem;';
+
+        const zoneSmall = document.createElement('small');
+        zoneSmall.style.color = '#666';
+        zoneSmall.textContent = `Zone : ${carte.zone || 'Inconnue'} | Type : ${carte.type || '-'}`;
+
+        const valStrong = document.createElement('strong');
+        valStrong.style.cssText = 'color: #8b0000; font-size: 0.9rem;';
+        valStrong.textContent = `Val: ${carte.valeur || 0}`;
+
+        metaP.appendChild(zoneSmall);
+        metaP.appendChild(valStrong);
+
+        detailsDiv.appendChild(h4);
+        detailsDiv.appendChild(effetP);
+        detailsDiv.appendChild(metaP);
+        item.appendChild(detailsDiv);
+
+        if (!isSpectateur) {
+            const btnGroup = document.createElement('div');
+            btnGroup.style.cssText = 'display: flex; gap: 0.4rem;';
+
+            const btnBan = document.createElement('button');
+            btnBan.type = 'button';
+            btnBan.className = 'btn-action btn-danger';
+            btnBan.title = 'Bannir cette carte';
+            btnBan.style.cssText = 'padding: 0.4rem; background-color: transparent; color: #8b0000; border: 1px solid #8b0000;';
+            btnBan.textContent = '✖';
+            btnBan.addEventListener('click', () => window.bannirDepuisDeck(indexReel, carte.cote));
+
+            const btnRetirer = document.createElement('button');
+            btnRetirer.type = 'button';
+            btnRetirer.className = 'btn-action btn-danger';
+            btnRetirer.textContent = 'Retirer';
+            btnRetirer.addEventListener('click', () => window.retirerDuDeck(indexReel));
+
+            btnGroup.appendChild(btnBan);
+            btnGroup.appendChild(btnRetirer);
+            item.appendChild(btnGroup);
+        }
+
         deckListeEl.appendChild(item);
     });
 };
@@ -120,53 +164,118 @@ window.afficherCatalogue = function(liste) {
 
         const item = document.createElement('div');
         item.className = 'card-item';
-        
-        let texteDispo = '';
-        let texteBoutonHtml = '';
-        let titleStyle = '';
-        
+
+        const detailsDiv = document.createElement('div');
+        detailsDiv.className = 'card-details';
+        detailsDiv.style.width = '100%';
+
+        const h4 = document.createElement('h4');
+        const badge = document.createElement('span');
+        badge.className = 'card-badge';
+        badge.textContent = carte.cote || '';
+
+        const nomSpan = document.createElement('span');
+        nomSpan.textContent = carte.nom || '';
         if (nbBannies >= limite) {
             item.style.opacity = '0.6';
             item.style.backgroundColor = 'rgba(0, 0, 0, 0.05)';
-            titleStyle = 'text-decoration: line-through;';
-            texteDispo = `<span style="color: #8b0000; font-weight: bold; font-size: 0.75rem;">Carte bannie</span>`;
-            texteBoutonHtml = `<button type="button" class="btn-action" disabled style="opacity:0.6; cursor:not-allowed; background-color: #555; color: #fff; border-color: #333;">🚫 BANNIE</button>`;
+            nomSpan.style.textDecoration = 'line-through';
+        }
+
+        h4.appendChild(badge);
+        h4.appendChild(document.createTextNode(' '));
+        h4.appendChild(nomSpan);
+
+        const effetP = document.createElement('p');
+        const effetLabel = document.createElement('strong');
+        effetLabel.textContent = 'Effet :';
+        effetP.appendChild(effetLabel);
+        effetP.appendChild(document.createTextNode(' ' + (carte.effet || 'Aucun')));
+
+        const metaP = document.createElement('p');
+        metaP.style.cssText = 'display: flex; justify-content: space-between; align-items: center; margin-top: 0.4rem;';
+
+        const zoneSmall = document.createElement('small');
+        zoneSmall.style.color = '#666';
+        zoneSmall.textContent = 'Zone : ' + (carte.zone || 'Inconnue');
+
+        const dispoSmall = document.createElement('small');
+        const dispoSpan = document.createElement('span');
+        dispoSpan.style.fontWeight = 'bold';
+
+        let actionEl;
+        if (nbBannies >= limite) {
+            dispoSpan.style.color = '#8b0000';
+            dispoSpan.style.fontSize = '0.75rem';
+            dispoSpan.textContent = 'Carte bannie';
+
+            const btnBannie = document.createElement('button');
+            btnBannie.type = 'button';
+            btnBannie.className = 'btn-action';
+            btnBannie.disabled = true;
+            btnBannie.style.cssText = 'opacity:0.6; cursor:not-allowed; background-color: #555; color: #fff; border-color: #333;';
+            btnBannie.textContent = '🚫 BANNIE';
+            actionEl = btnBannie;
         } else {
-            let btnDisabled = '';
+            const btnAjouter = document.createElement('button');
+            btnAjouter.type = 'button';
+            btnAjouter.className = 'btn-action';
+            btnAjouter.textContent = '+ Ajouter';
+
             if (isRestricted) {
-                btnDisabled = 'disabled style="opacity:0.4; cursor:not-allowed; background-color: #555;"';
-                texteDispo = `<span style="color: #8b0000; font-weight: bold; font-size: 0.75rem;">Mauvais Emplacement</span>`;
+                btnAjouter.disabled = true;
+                btnAjouter.style.cssText = 'opacity:0.4; cursor:not-allowed; background-color: #555;';
+                dispoSpan.style.color = '#8b0000';
+                dispoSpan.style.fontSize = '0.75rem';
+                dispoSpan.textContent = 'Mauvais Emplacement';
             } else if (dispo <= 0) {
-                btnDisabled = 'disabled style="opacity:0.5; cursor:not-allowed;"';
-                texteDispo = `<span style="color: #8b0000; font-weight: bold;">0/${limite} dispo</span>`;
+                btnAjouter.disabled = true;
+                btnAjouter.style.cssText = 'opacity:0.5; cursor:not-allowed;';
+                dispoSpan.style.color = '#8b0000';
+                dispoSpan.textContent = `0/${limite} dispo`;
             } else if (isSpectateur) {
-                btnDisabled = 'disabled style="opacity:0.5; cursor:not-allowed;"';
-                texteDispo = `<span style="color: #2e8b57; font-weight: bold;">${dispo}/${limite} dispo</span>`;
+                btnAjouter.disabled = true;
+                btnAjouter.style.cssText = 'opacity:0.5; cursor:not-allowed;';
+                dispoSpan.style.color = '#2e8b57';
+                dispoSpan.textContent = `${dispo}/${limite} dispo`;
             } else {
-                texteDispo = `<span style="color: #2e8b57; font-weight: bold;">${dispo}/${limite} dispo</span>`;
+                dispoSpan.style.color = '#2e8b57';
+                dispoSpan.textContent = `${dispo}/${limite} dispo`;
+                btnAjouter.addEventListener('click', () => window.ajouterAuDeck(carte.cote));
             }
+
             if (nbBannies > 0) {
-                texteBoutonHtml = `
-                    <div style="display: flex; gap: 0.4rem; width: 100%;">
-                        <button type="button" class="btn-action" disabled style="opacity:0.8; background-color: #555; color: #fff; border-color: #333; flex: 0 0 auto; padding: 0.4rem 0.6rem;" title="${nbBannies} copie(s) bannie(s)">🚫 ${nbBannies}</button>
-                        <button type="button" class="btn-action" onclick="ajouterAuDeck('${carte.cote}')" ${btnDisabled} style="flex: 1;">+ Ajouter</button>
-                    </div>`;
+                const btnGroup = document.createElement('div');
+                btnGroup.style.cssText = 'display: flex; gap: 0.4rem; width: 100%;';
+
+                const btnNbBannies = document.createElement('button');
+                btnNbBannies.type = 'button';
+                btnNbBannies.className = 'btn-action';
+                btnNbBannies.disabled = true;
+                btnNbBannies.title = `${nbBannies} copie(s) bannie(s)`;
+                btnNbBannies.style.cssText = 'opacity:0.8; background-color: #555; color: #fff; border-color: #333; flex: 0 0 auto; padding: 0.4rem 0.6rem;';
+                btnNbBannies.textContent = `🚫 ${nbBannies}`;
+
+                btnAjouter.style.flex = '1';
+                btnGroup.appendChild(btnNbBannies);
+                btnGroup.appendChild(btnAjouter);
+                actionEl = btnGroup;
             } else {
-                texteBoutonHtml = `<button type="button" class="btn-action" onclick="ajouterAuDeck('${carte.cote}')" ${btnDisabled}>+ Ajouter</button>`;
+                actionEl = btnAjouter;
             }
         }
 
-        item.innerHTML = `
-            <div class="card-details" style="width: 100%;">
-                <h4><span class="card-badge">${carte.cote}</span> <span style="${titleStyle}">${carte.nom}</span></h4>
-                <p><strong>Effet :</strong> ${carte.effet || 'Aucun'}</p>
-                <p style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.4rem;">
-                    <small style="color: #666;">Zone : ${carte.zone || 'Inconnue'}</small>
-                    <small>${texteDispo}</small>
-                </p>
-            </div>
-            ${texteBoutonHtml}`;
-        
+        dispoSmall.appendChild(dispoSpan);
+        metaP.appendChild(zoneSmall);
+        metaP.appendChild(dispoSmall);
+
+        detailsDiv.appendChild(h4);
+        detailsDiv.appendChild(effetP);
+        detailsDiv.appendChild(metaP);
+
+        item.appendChild(detailsDiv);
+        item.appendChild(actionEl);
+
         catalogueListeEl.appendChild(item);
     });
 };
@@ -284,13 +393,32 @@ window.afficherBannissement = function() {
         item.className = 'card-item';
         item.style.backgroundColor = 'rgba(139, 0, 0, 0.05)';
         item.style.borderColor = 'rgba(139, 0, 0, 0.3)';
-        
-        item.innerHTML = `
-            <div class="card-details" style="width: 100%;">
-                <h4><span class="card-badge" style="background-color: #8b0000;">${carte.cote}</span> ${carte.nom}</h4>
-            </div>
-            ${isSpectateur ? '' : `<button type="button" class="btn-action" onclick="debannirCarte('${carte.cote}')" style="padding: 0.3rem 0.5rem; font-size: 0.75rem; background-color: transparent; color: #2e8b57; border: 1px solid #2e8b57;">♻️ Restaurer</button>`}`;
-        
+
+        const detailsDiv = document.createElement('div');
+        detailsDiv.className = 'card-details';
+        detailsDiv.style.width = '100%';
+
+        const h4 = document.createElement('h4');
+        const badge = document.createElement('span');
+        badge.className = 'card-badge';
+        badge.style.backgroundColor = '#8b0000';
+        badge.textContent = carte.cote || '';
+
+        h4.appendChild(badge);
+        h4.appendChild(document.createTextNode(' ' + (carte.nom || '')));
+        detailsDiv.appendChild(h4);
+        item.appendChild(detailsDiv);
+
+        if (!isSpectateur) {
+            const btnRestaurer = document.createElement('button');
+            btnRestaurer.type = 'button';
+            btnRestaurer.className = 'btn-action';
+            btnRestaurer.style.cssText = 'padding: 0.3rem 0.5rem; font-size: 0.75rem; background-color: transparent; color: #2e8b57; border: 1px solid #2e8b57;';
+            btnRestaurer.textContent = '♻️ Restaurer';
+            btnRestaurer.addEventListener('click', () => window.debannirCarte(carte.cote));
+            item.appendChild(btnRestaurer);
+        }
+
         bannissementListeElLocal.appendChild(item);
     });
 };
