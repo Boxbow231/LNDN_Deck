@@ -3,8 +3,21 @@ const listeBugsEl = document.getElementById('liste-bugs');
 
 // 1. Envoyer un nouveau bug
 if (formBug) {
+    if (!pb.authStore.isValid) {
+        const bouton = formBug.querySelector('button');
+        if (bouton) {
+            bouton.disabled = true;
+            bouton.innerText = "Connexion requise pour signaler un bug";
+        }
+    }
+
     formBug.addEventListener('submit', async (e) => {
         e.preventDefault();
+
+        if (!pb.authStore.isValid) {
+            alert("Vous devez être connecté pour inscrire une malédiction dans le grimoire.");
+            return;
+        }
         
         const titre = document.getElementById('bug-titre').value.trim();
         const description = document.getElementById('bug-desc').value.trim();

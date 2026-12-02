@@ -19,7 +19,7 @@ if (registerForm) {
                 "username": pseudo,
                 "name": pseudo,
                 "email": email,
-                "emailVisibility": true,
+                "emailVisibility": false,
                 "password": password,
                 "passwordConfirm": passwordConfirm
             };
